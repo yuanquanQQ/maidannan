@@ -6,6 +6,7 @@ export interface NavLink {
 export const adminLinks: NavLink[] = [
   { to: '/admin/dashboard', label: '数据总览' },
   { to: '/admin/participants', label: '参与者管理' },
+  { to: '/display', label: '舞台显示' },
 ]
 
 export const staffLinks: NavLink[] = [
