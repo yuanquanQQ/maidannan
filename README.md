@@ -118,6 +118,35 @@ curl http://127.0.0.1:8000/api/v1/health/ready
 6. 点击“确认完成上台”，显示页回到等待；Dashboard 数字同步。
 7. 刷新页面、重启容器后数据仍在。
 
+## 本机单进程运行（当前部署方式）
+
+不依赖 Docker：FastAPI 直接托管已构建的前端静态文件 + API，SQLite 保存在 `backend/data/graduation.db`。
+
+```bash
+# 1. 构建前端
+cd frontend
+pnpm install
+pnpm build
+
+# 2. 后端配置（backend/.env）
+# STATIC_DIR=../frontend/dist
+# SQLITE_PATH=./data/graduation.db
+# COOKIE_SECURE=false
+
+# 3. 启动
+cd ../backend
+.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+访问：
+
+- 本机：`http://localhost:8000`
+- 同一局域网手机/电脑：`http://<本机局域网IP>:8000`
+
+当前机器实测局域网地址为 `http://172.16.1.48:8000`（IP 可能随网络变化，以 `ipconfig` 为准）。
+
+手机通过 HTTP 访问时摄像头不可用，入口/舞台使用手动输入编号；HTTPS 下才会显示摄像头入口。
+
 ## 本地开发
 
 ### 后端
