@@ -305,3 +305,9 @@ docker compose start app
 
 - [技术设计文档 v1.0（SQLite / 纯 IP HTTP）](docs/技术设计文档-v1.0.md)
 - [PostgreSQL 备选方案](docs/技术设计文档.md)
+
+## 仓库
+
+- GitHub：https://github.com/yuanquanQQ/maidannan
+- 本地分支：`main`
+- 提交按“文档/部署 → 后端 → 测试 → 前端 → 容器”拆分，便于查看开发过程。
