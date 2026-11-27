@@ -1,89 +1,97 @@
 <template>
-  <div class="page">
-    <div class="page-head">
-      <div>
-        <p class="eyebrow">Participants</p>
-        <h1>参与者管理</h1>
-        <p class="page-sub">新增、编辑、查询参与者，并生成专属二维码。</p>
-      </div>
-      <el-button type="primary" @click="openCreate">新增参与者</el-button>
-    </div>
+  <div class="admin-page">
+    <section class="section section-light">
+      <div class="section-inner-wide">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Participants</p>
+            <h1>参与者管理</h1>
+            <p class="section-sub">新增、编辑、查询参与者，并生成专属二维码。</p>
+          </div>
+          <el-button type="primary" @click="openCreate">新增参与者</el-button>
+        </div>
 
-    <section class="card filter-card">
-      <el-input
-        v-model="filters.q"
-        clearable
-        placeholder="搜索姓名 / 编号 / 邮箱"
-        class="filter-search"
-        @keyup.enter="search"
-        @clear="search"
-      />
-      <el-select
-        v-model="filters.status"
-        clearable
-        placeholder="全部状态"
-        class="filter-status"
-        @change="search"
-      >
-        <el-option
-          v-for="option in statusOptions"
-          :key="option.value"
-          :label="option.label"
-          :value="option.value"
-        />
-      </el-select>
-      <el-button type="primary" @click="search">查询</el-button>
-      <el-button @click="reset">重置</el-button>
-    </section>
+        <div class="filter-row">
+          <el-input
+            v-model="filters.q"
+            clearable
+            placeholder="搜索姓名 / 编号 / 邮箱"
+            class="filter-search"
+            @keyup.enter="search"
+            @clear="search"
+          />
+          <el-select
+            v-model="filters.status"
+            clearable
+            placeholder="全部状态"
+            class="filter-status"
+            @change="search"
+          >
+            <el-option
+              v-for="option in statusOptions"
+              :key="option.value"
+              :label="option.label"
+              :value="option.value"
+            />
+          </el-select>
+          <el-button type="primary" @click="search">查询</el-button>
+          <el-button @click="reset">重置</el-button>
+        </div>
 
-    <section class="card table-card">
-      <el-table v-loading="loading" :data="items" stripe>
-        <el-table-column prop="code" label="编号" width="132">
-          <template #default="{ row }">
-            <span class="mono strong">{{ row.code }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="name" label="姓名" min-width="110" />
-        <el-table-column prop="email" label="邮箱" min-width="190" />
-        <el-table-column label="签到状态" width="190">
-          <template #default="{ row }">
-            <el-tag :type="row.checked_in ? 'success' : 'info'">
-              {{ row.checked_in ? '已签到' : '未签到' }}
-            </el-tag>
-            <div v-if="row.checked_in" class="cell-sub">
-              {{ formatDateTime(row.checked_in_at) }}
-              <br />
-              {{ row.checked_in_by || '—' }}
-            </div>
-          </template>
-        </el-table-column>
-        <el-table-column label="舞台状态" width="120">
-          <template #default="{ row }">
-            <el-tag :type="stageTagType(row.stage_status)">
-              {{ stageLabel(row.stage_status) }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" width="160" fixed="right">
-          <template #default="{ row }">
-            <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
-            <el-button link type="primary" @click="openQr(row)">二维码</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
+        <div class="table-wrap">
+          <div class="table-meta">
+            <span>共 {{ total }} 人</span>
+            <span>表格可上下滚动</span>
+          </div>
+          <el-table v-loading="loading" :data="items" :max-height="tableMaxHeight">
+            <el-table-column prop="code" label="编号" width="120">
+              <template #default="{ row }">
+                <span class="mono strong">{{ row.code }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="name" label="姓名" min-width="100" />
+            <el-table-column prop="email" label="邮箱" min-width="180" />
+            <el-table-column label="签到状态" width="170">
+              <template #default="{ row }">
+                <el-tag :type="row.checked_in ? 'success' : 'info'">
+                  {{ row.checked_in ? '已签到' : '未签到' }}
+                </el-tag>
+                <div v-if="row.checked_in" class="cell-sub">
+                  {{ formatDateTime(row.checked_in_at) }}
+                  <br />
+                  {{ row.checked_in_by || '—' }}
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column label="舞台状态" width="100">
+              <template #default="{ row }">
+                <el-tag :type="stageTagType(row.stage_status)">
+                  {{ stageLabel(row.stage_status) }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="130" fixed="right">
+              <template #default="{ row }">
+                <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
+                <el-button link type="primary" @click="openQr(row)">二维码</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
 
-      <el-empty v-if="!loading && items.length === 0" description="暂无参与者" />
+          <el-empty v-if="!loading && items.length === 0" description="暂无参与者" />
+        </div>
 
-      <div class="pagination">
-        <el-pagination
-          v-model:current-page="page"
-          v-model:page-size="pageSize"
-          :total="total"
-          :page-sizes="[10, 20, 50, 100]"
-          layout="total, sizes, prev, pager, next"
-          @current-change="load"
-          @size-change="handleSizeChange"
-        />
+        <div class="pagination">
+          <el-pagination
+            v-model:current-page="page"
+            v-model:page-size="pageSize"
+            :total="total"
+            :page-sizes="[10, 20, 50, 100]"
+            layout="total, sizes, prev, pager, next"
+            @current-change="load"
+            @size-change="handleSizeChange"
+          />
+        </div>
       </div>
     </section>
 
@@ -137,7 +145,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import * as api from '../../api'
 import type { Participant } from '../../types'
@@ -158,6 +166,7 @@ const page = ref(1)
 const pageSize = ref(20)
 const total = ref(0)
 const loading = ref(false)
+const tableMaxHeight = ref(560)
 
 const dialogVisible = ref(false)
 const editing = ref(false)
@@ -272,7 +281,17 @@ function printQr(): void {
   window.print()
 }
 
+function syncTableHeight(): void {
+  tableMaxHeight.value = Math.max(320, Math.min(600, window.innerHeight - 360))
+}
+
 onMounted(() => {
+  syncTableHeight()
+  window.addEventListener('resize', syncTableHeight)
   void load()
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', syncTableHeight)
 })
 </script>

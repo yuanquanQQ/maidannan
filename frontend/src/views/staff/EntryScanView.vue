@@ -1,26 +1,22 @@
 <template>
   <div class="staff-page">
-    <StaffHeader />
+    <SiteNav :links="staffLinks" subtitle="工作人员" home="/scan" />
 
-    <main class="staff-main">
-      <div class="page-head">
-        <div>
-          <p class="eyebrow">Entry Counter</p>
-          <h1>入口签到</h1>
-          <p class="page-sub">输入参与者编号，确认后记录签到时间与操作人。</p>
-        </div>
-      </div>
+    <section class="section section-light">
+      <div class="section-inner narrow">
+        <p class="eyebrow">Entry Counter</p>
+        <h1>入口签到</h1>
+        <p class="section-sub">输入参与者编号，确认后记录签到时间与操作人。</p>
 
-      <el-alert
-        v-if="!cameraSupported"
-        title="当前是 HTTP 访问，浏览器禁止调用摄像头；请使用手动输入。HTTPS 下会自动启用扫码。"
-        type="warning"
-        show-icon
-        :closable="false"
-        class="notice-alert"
-      />
+        <el-alert
+          v-if="!cameraSupported"
+          title="当前是 HTTP 访问，浏览器禁止调用摄像头；请使用手动输入。HTTPS 下会自动启用扫码。"
+          type="warning"
+          show-icon
+          :closable="false"
+          class="notice-alert"
+        />
 
-      <section class="card scan-card">
         <div class="segmented">
           <button
             type="button"
@@ -39,7 +35,7 @@
           </button>
         </div>
 
-        <div v-if="mode === 'manual'" class="manual-row">
+        <div v-if="mode === 'manual'" class="input-action">
           <el-input
             v-model="manualCode"
             size="large"
@@ -49,22 +45,17 @@
             inputmode="text"
             @keyup.enter="lookupManual"
           />
-          <el-button
-            type="primary"
-            size="large"
-            :loading="looking"
-            @click="lookupManual"
-          >
+          <el-button type="primary" size="large" :loading="looking" @click="lookupManual">
             查询
           </el-button>
         </div>
 
-        <div v-else class="camera-box">
+        <div v-else class="camera-area">
           <div v-if="!scannerActive" class="camera-start">
-            <el-button type="primary" size="large" @click="startCamera">
+            <button type="button" class="pill pill-filled" @click="startCamera">
               开启摄像头
-            </el-button>
-            <p class="muted">首次使用需要允许摄像头权限；请对准参与者二维码。</p>
+            </button>
+            <p class="meta-line">首次使用需要允许摄像头权限；请对准参与者二维码。</p>
           </div>
           <template v-else>
             <QrScanner
@@ -72,88 +63,83 @@
               @decoded="onDecoded"
               @error="onCameraError"
             />
-            <el-button text @click="scannerActive = false">关闭摄像头</el-button>
+            <button type="button" class="pill pill-outline" @click="scannerActive = false">
+              关闭摄像头
+            </button>
           </template>
         </div>
-      </section>
 
-      <el-alert
-        v-if="error"
-        :title="error"
-        type="error"
-        show-icon
-        :closable="false"
-        class="notice-alert"
-      />
+        <el-alert
+          v-if="error"
+          :title="error"
+          type="error"
+          show-icon
+          :closable="false"
+          class="notice-alert"
+        />
 
-      <section v-if="result" class="card result-card" :class="resultClass">
-        <div class="result-head">
-          <div class="result-person">
-            <span class="result-avatar">{{ result.participant.name.slice(0, 1) }}</span>
-            <div>
-              <p class="eyebrow">Participant</p>
-              <h2>{{ result.participant.name }}</h2>
-              <span class="mono">{{ result.participant.code }}</span>
-            </div>
-          </div>
-          <el-tag :type="result.checked_in ? 'success' : 'warning'" size="large">
-            {{ result.checked_in ? '已签到' : '待签到' }}
-          </el-tag>
+        <div v-if="!result" class="empty-state">
+          <p>输入编号或扫码后，参与者资料会显示在这里。</p>
         </div>
+      </div>
+    </section>
 
-        <div v-if="result.checked_in" class="status-banner status-ok">
-          <strong>该参与者已完成签到</strong>
-          <span>
-            签到时间：{{ formatDateTime(result.check_in?.checked_in_at) }}
-            · 操作人：{{ result.check_in?.operator_name || '—' }}
-          </span>
-        </div>
+    <section v-if="result" class="section section-dark">
+      <div class="section-inner narrow">
+        <p class="eyebrow eyebrow-dark">Participant</p>
+        <h2 class="result-name">{{ result.participant.name }}</h2>
+        <p class="result-code mono">{{ result.participant.code }}</p>
 
-        <div v-else class="status-banner status-pending">
-          <strong>确认后将为该参与者记录签到</strong>
-          <span>签到时间与当前工作人员会写入审计记录，不可重复签到。</span>
-        </div>
+        <span
+          class="status-pill"
+          :class="result.checked_in ? 'status-pill-ok' : 'status-pill-pending'"
+        >
+          {{ result.checked_in ? '已签到' : '待签到' }}
+        </span>
 
-        <div v-if="result.stage" class="stage-line">
+        <p v-if="result.checked_in" class="result-note">
+          签到时间：{{ formatDateTime(result.check_in?.checked_in_at) }}
+          · 操作人：{{ result.check_in?.operator_name || '—' }}
+        </p>
+        <p v-else class="result-note">
+          确认后将为该参与者记录签到，时间与当前工作人员会写入审计记录。
+        </p>
+
+        <div v-if="result.stage" class="result-stage">
           <span>舞台状态</span>
           <el-tag :type="stageTagType(result.stage.status)">
             {{ stageLabel(result.stage.status) }}
           </el-tag>
-          <span v-if="result.stage.position" class="muted">
+          <span v-if="result.stage.position" class="result-stage-position">
             队列第 {{ result.stage.position }} 位
           </span>
         </div>
 
         <div class="result-actions">
-          <el-button
+          <button
             v-if="!result.checked_in"
-            type="primary"
-            size="large"
-            class="confirm-btn"
-            :loading="confirming"
+            type="button"
+            class="pill pill-filled"
+            :disabled="confirming"
             @click="confirmCheckIn"
           >
-            确认签到
-          </el-button>
-          <el-button size="large" @click="reset">继续下一位</el-button>
+            {{ confirming ? '确认中…' : '确认签到' }}
+          </button>
+          <button type="button" class="pill pill-outline" @click="reset">继续下一位</button>
         </div>
-      </section>
-
-      <section v-else class="empty-hint">
-        <div class="empty-icon">⌁</div>
-        <p>输入编号或扫码后，参与者资料会显示在这里。</p>
-      </section>
-    </main>
+      </div>
+    </section>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import * as api from '../../api'
 import type { LookupResult } from '../../types'
 import QrScanner from '../../components/QrScanner.vue'
-import StaffHeader from '../../components/StaffHeader.vue'
+import SiteNav from '../../components/SiteNav.vue'
+import { staffLinks } from '../../nav'
 import { formatDateTime, stageLabel, stageTagType } from '../../utils/format'
 import { codeOf, messageOf } from '../../utils/errors'
 
@@ -170,10 +156,6 @@ const result = ref<LookupResult | null>(null)
 const error = ref('')
 const source = ref<'qr' | 'manual'>('manual')
 let successTimer: number | undefined
-
-const resultClass = computed(() => ({
-  'result-success': Boolean(result.value?.checked_in),
-}))
 
 async function lookupManual(): Promise<void> {
   const code = manualCode.value.trim().toUpperCase()
@@ -245,7 +227,7 @@ async function confirmCheckIn(): Promise<void> {
       },
     }
     ElMessage.success('签到成功')
-    successTimer = window.setTimeout(reset, 2500)
+    successTimer = window.setTimeout(reset, 3000)
   } catch (err) {
     error.value = messageOf(err)
     ElMessage.error(error.value)
@@ -273,4 +255,9 @@ function reset(): void {
   mode.value = 'manual'
   source.value = 'manual'
 }
+
+onBeforeUnmount(() => {
+  if (successTimer) window.clearTimeout(successTimer)
+  scannerActive.value = false
+})
 </script>

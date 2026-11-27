@@ -1,12 +1,12 @@
 <template>
   <div class="login-page">
-    <main class="login-card">
+    <main class="login-content">
       <div class="login-brand">
-        <span class="brand-mark">G</span>
-        <div>
-          <strong>Graduation Day</strong>
+        <span class="site-brand-mark">G</span>
+        <span class="site-brand-text">
+          Graduation Day
           <small>2026 届毕业典礼</small>
-        </div>
+        </span>
       </div>
 
       <h1>签到与舞台管理</h1>
@@ -16,6 +16,7 @@
         <el-form-item>
           <el-input
             v-model="username"
+            class="login-input"
             size="large"
             placeholder="账号，例如 entry01"
             autocomplete="username"
@@ -25,6 +26,7 @@
         <el-form-item>
           <el-input
             v-model="password"
+            class="login-input"
             size="large"
             type="password"
             show-password
@@ -54,7 +56,7 @@
         登录
       </el-button>
 
-      <div class="quick-accounts">
+      <div class="login-links">
         <span>演示账号</span>
         <button type="button" @click="fill('admin', 'Admin@12345')">管理员</button>
         <button type="button" @click="fill('entry01', 'Staff@12345')">入口</button>

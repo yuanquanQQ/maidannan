@@ -1,61 +1,51 @@
 <template>
   <div class="staff-page">
-    <StaffHeader />
+    <SiteNav :links="staffLinks" subtitle="工作人员" home="/scan" />
 
-    <main class="staff-main">
-      <div class="page-head">
-        <div>
-          <p class="eyebrow">Stage Counter</p>
-          <h1>舞台工作台</h1>
-          <p class="page-sub">已签到参与者加入队列；呼叫下一位后，舞台显示页会自动更新。</p>
-        </div>
-      </div>
+    <section class="section section-dark stage-hero">
+      <div class="section-inner">
+        <p class="eyebrow eyebrow-dark">{{ current ? 'On Stage' : 'Stage Idle' }}</p>
+        <h1 class="stage-name">{{ current ? current.participant.name : '舞台空闲' }}</h1>
+        <p v-if="current" class="stage-code mono">{{ current.participant.code }}</p>
+        <p v-if="current" class="stage-meta">
+          呼叫于 {{ formatTime(current.called_at) }} · 等候 {{ queue.waiting_count }} 人
+        </p>
+        <p v-else class="stage-meta">点击下方按钮开始下一位参与者的上台流程。</p>
 
-      <section class="current-card" :class="{ 'current-live': current }">
-        <template v-if="current">
-          <div class="current-topline">
-            <span class="live-pill"><span class="live-dot" /> 正在上台</span>
-            <span class="muted">呼叫于 {{ formatTime(current?.called_at) }}</span>
-          </div>
-          <h2 class="current-name">{{ current?.participant.name }}</h2>
-          <p class="current-code mono">{{ current?.participant.code }}</p>
-          <el-button
-            type="primary"
-            size="large"
-            class="current-complete-btn"
-            :loading="completing"
+        <div class="stage-actions">
+          <button
+            v-if="current"
+            type="button"
+            class="pill pill-filled"
+            :disabled="completing"
             @click="completeCurrent"
           >
-            确认完成上台
-          </el-button>
-        </template>
-        <template v-else>
-          <span class="eyebrow">Stage Idle</span>
-          <h2 class="current-name current-idle">舞台空闲</h2>
-          <p class="muted">点击“呼叫下一位”开始下一位参与者的上台流程。</p>
-          <el-button
-            type="primary"
-            size="large"
-            class="current-complete-btn"
-            :disabled="queue.waiting_count === 0"
-            :loading="calling"
+            {{ completing ? '处理中…' : '确认完成上台' }}
+          </button>
+          <button
+            v-else
+            type="button"
+            class="pill pill-filled"
+            :disabled="calling || queue.waiting_count === 0"
             @click="callNext"
           >
-            呼叫下一位（{{ queue.waiting_count }}）
-          </el-button>
-        </template>
-      </section>
+            {{ calling ? '处理中…' : `呼叫下一位（${queue.waiting_count}）` }}
+          </button>
+        </div>
+      </div>
+    </section>
 
-      <section class="card queue-action">
-        <div class="action-head">
+    <section class="section section-light">
+      <div class="section-inner">
+        <div class="queue-head">
           <div>
             <p class="eyebrow">Queue</p>
             <h2>加入舞台队列</h2>
           </div>
-          <span class="muted">只允许已签到参与者</span>
+          <span class="queue-count">{{ queue.waiting_count }} 人等候</span>
         </div>
 
-        <div class="manual-row">
+        <div class="input-action">
           <el-input
             v-model="code"
             size="large"
@@ -65,18 +55,13 @@
             inputmode="text"
             @keyup.enter="queueByCode"
           />
-          <el-button
-            type="primary"
-            size="large"
-            :loading="queueing"
-            @click="queueByCode"
-          >
+          <el-button type="primary" size="large" :loading="queueing" @click="queueByCode">
             加入队列
           </el-button>
         </div>
 
-        <div v-if="cameraSupported" class="action-secondary">
-          <el-button size="large" @click="startCamera">扫码加入</el-button>
+        <div v-if="cameraSupported" class="inline-action">
+          <button type="button" class="pill pill-outline" @click="startCamera">扫码加入</button>
         </div>
 
         <el-alert
@@ -85,7 +70,7 @@
           type="info"
           show-icon
           :closable="false"
-          class="inline-alert"
+          class="notice-alert"
         />
 
         <QrScanner
@@ -94,15 +79,12 @@
           @decoded="queueByToken"
           @error="onCameraError"
         />
-      </section>
 
-      <section class="card queue-card">
-        <div class="card-head">
+        <div class="queue-head queue-head-list">
           <div>
             <p class="eyebrow">Waiting List</p>
             <h2>等候队列</h2>
           </div>
-          <span class="queue-count">{{ queue.waiting_count }} 人</span>
         </div>
 
         <div v-if="queue.waiting.length" class="queue-list">
@@ -119,9 +101,9 @@
             <span class="queue-time">{{ formatTime(item.entry.queued_at) }}</span>
           </div>
         </div>
-        <el-empty v-else description="暂无等候者" :image-size="72" />
-      </section>
-    </main>
+        <p v-else class="empty-line">暂无等候者。</p>
+      </div>
+    </section>
   </div>
 </template>
 
@@ -131,7 +113,8 @@ import { ElMessage } from 'element-plus'
 import * as api from '../../api'
 import type { StageQueueResponse } from '../../types'
 import QrScanner from '../../components/QrScanner.vue'
-import StaffHeader from '../../components/StaffHeader.vue'
+import SiteNav from '../../components/SiteNav.vue'
+import { staffLinks } from '../../nav'
 import { formatTime } from '../../utils/format'
 import { messageOf } from '../../utils/errors'
 
