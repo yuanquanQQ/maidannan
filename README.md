@@ -145,6 +145,14 @@ cd ../backend
 
 当前机器实测局域网地址为 `http://172.16.1.48:8000`（IP 可能随网络变化，以 `ipconfig` 为准）。
 
+如果手机访问被 Windows 防火墙拦截，用**管理员 PowerShell** 仅放行本地子网：
+
+```powershell
+New-NetFirewallRule -DisplayName "Graduation Check-in Demo 8000" `
+  -Direction Inbound -Protocol TCP -LocalPort 8000 `
+  -Action Allow -Profile Private,Public -RemoteAddress LocalSubnet
+```
+
 手机通过 HTTP 访问时摄像头不可用，入口/舞台使用手动输入编号；HTTPS 下才会显示摄像头入口。
 
 ## 本地开发
